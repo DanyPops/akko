@@ -1,0 +1,47 @@
+# Akko — Alacritty color section
+# Source: https://github.com/DanyPops/akko
+# Paste this block into your alacritty.toml
+
+[colors.primary]
+background = "#201216"   # base00
+foreground = "#d9c8ce"   # base05
+
+[colors.cursor]
+text   = "#201216"
+cursor = "#d67481"       # base0E — blossom
+
+[colors.vi_mode_cursor]
+text   = "#201216"
+cursor = "#7ca1c0"       # base0D — sky
+
+[colors.selection]
+text       = "#201216"
+background = "#d67481"   # base0E — blossom
+
+[colors.search.matches]
+foreground = "#201216"
+background = "#d1a760"   # base0A — gold
+
+[colors.search.focused_match]
+foreground = "#201216"
+background = "#d67481"   # base0E — blossom
+
+[colors.normal]
+black   = "#2c1b20"      # base01
+red     = "#d22c42"      # base08 — err
+green   = "#81bba2"      # base0B — leaf
+yellow  = "#d1a760"      # base0A — gold
+blue    = "#7ca1c0"      # base0D — sky
+magenta = "#d67481"      # base0E — blossom
+cyan    = "#afbec9"      # base0C — cloud
+white   = "#d9c8ce"      # base05
+
+[colors.bright]
+black   = "#9a6e7d"      # base03 — dim
+red     = "#e4949f"      # bloom (bright blossom)
+green   = "#a7c7ba"      # frond (bright leaf)
+yellow  = "#d65f41"      # base09 — sienna
+blue    = "#afbec9"      # base0C — cloud
+magenta = "#e4949f"      # bloom
+cyan    = "#7ca1c0"      # base0D — sky
+white   = "#eddde2"      # base06

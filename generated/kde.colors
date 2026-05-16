@@ -1,0 +1,178 @@
+; Akko — KDE Plasma color scheme
+; Source: ~/Pictures/akko_bllom.JPG (Fujifilm X100VI, Akko)
+; Palette: Blossom H≈352 · Leaf H≈155 · Sky H≈207
+;
+; Accent  blossom  215,117,130  #d77582  pink-magenta
+; Active  bloom    232,144,168  #e890a8  brighter pink
+; Link    sky      124,161,192  #7ca1c0  steel blue
+; Pos     leaf     129,187,163  #81bba3  sage green
+; Neg     err      210,45,67    #d22d43  deep red
+; Neutral warn     220,171,56   #dcab38  amber
+
+[General]
+ColorScheme=Akko
+Name=Akko
+shadeSortColumn=true
+
+[KDE]
+contrast=4
+
+; ── Window (panels, sidebars, general chrome) ──────────────────────────────
+
+[Colors:Window]
+BackgroundNormal=28,17,23
+BackgroundAlternate=38,26,32
+ForegroundNormal=217,201,206
+ForegroundInactive=168,148,155
+ForegroundActive=215,117,130
+ForegroundLink=124,161,192
+ForegroundVisited=164,188,204
+ForegroundNegative=210,45,67
+ForegroundNeutral=220,171,56
+ForegroundPositive=129,187,163
+DecorationFocus=215,117,130
+DecorationHover=232,144,168
+
+; ── View (main content areas — file lists, text views) ────────────────────
+
+[Colors:View]
+BackgroundNormal=28,17,23
+BackgroundAlternate=38,26,32
+ForegroundNormal=217,201,206
+ForegroundInactive=168,148,155
+ForegroundActive=215,117,130
+ForegroundLink=124,161,192
+ForegroundVisited=164,188,204
+ForegroundNegative=210,45,67
+ForegroundNeutral=220,171,56
+ForegroundPositive=129,187,163
+DecorationFocus=215,117,130
+DecorationHover=232,144,168
+
+; ── Button (interactive controls) ─────────────────────────────────────────
+
+[Colors:Button]
+BackgroundNormal=38,26,32
+BackgroundAlternate=58,39,45
+ForegroundNormal=217,201,206
+ForegroundInactive=168,148,155
+ForegroundActive=215,117,130
+ForegroundLink=124,161,192
+ForegroundVisited=164,188,204
+ForegroundNegative=210,45,67
+ForegroundNeutral=220,171,56
+ForegroundPositive=129,187,163
+DecorationFocus=215,117,130
+DecorationHover=232,144,168
+
+; ── Selection (highlighted text, selected items) ──────────────────────────
+
+[Colors:Selection]
+BackgroundNormal=215,117,130
+BackgroundAlternate=58,39,45
+ForegroundNormal=18,12,16
+ForegroundInactive=58,39,45
+ForegroundActive=238,221,232
+ForegroundLink=18,12,16
+ForegroundVisited=58,39,45
+ForegroundNegative=210,45,67
+ForegroundNeutral=220,171,56
+ForegroundPositive=129,187,163
+DecorationFocus=215,117,130
+DecorationHover=232,144,168
+
+; ── Tooltip ────────────────────────────────────────────────────────────────
+
+[Colors:Tooltip]
+BackgroundNormal=38,26,32
+BackgroundAlternate=58,39,45
+ForegroundNormal=217,201,206
+ForegroundInactive=168,148,155
+ForegroundActive=215,117,130
+ForegroundLink=124,161,192
+ForegroundVisited=164,188,204
+ForegroundNegative=210,45,67
+ForegroundNeutral=220,171,56
+ForegroundPositive=129,187,163
+DecorationFocus=215,117,130
+DecorationHover=232,144,168
+
+; ── Complementary (alternative panels, e.g. panel at screen edge) ─────────
+
+[Colors:Complementary]
+BackgroundNormal=18,12,16
+BackgroundAlternate=28,17,23
+ForegroundNormal=217,201,206
+ForegroundInactive=168,148,155
+ForegroundActive=215,117,130
+ForegroundLink=124,161,192
+ForegroundVisited=164,188,204
+ForegroundNegative=210,45,67
+ForegroundNeutral=220,171,56
+ForegroundPositive=129,187,163
+DecorationFocus=215,117,130
+DecorationHover=232,144,168
+
+; ── Header (titlebar, header sections) ────────────────────────────────────
+
+[Colors:Header]
+BackgroundNormal=18,12,16
+BackgroundAlternate=28,17,23
+ForegroundNormal=217,201,206
+ForegroundInactive=168,148,155
+ForegroundActive=215,117,130
+ForegroundLink=124,161,192
+ForegroundVisited=164,188,204
+ForegroundNegative=210,45,67
+ForegroundNeutral=220,171,56
+ForegroundPositive=129,187,163
+DecorationFocus=215,117,130
+DecorationHover=232,144,168
+
+[Colors:Header][Inactive]
+BackgroundNormal=18,12,16
+BackgroundAlternate=18,12,16
+ForegroundNormal=168,148,155
+ForegroundInactive=142,104,120
+ForegroundActive=168,148,155
+ForegroundLink=124,161,192
+ForegroundVisited=164,188,204
+ForegroundNegative=210,45,67
+ForegroundNeutral=220,171,56
+ForegroundPositive=129,187,163
+DecorationFocus=142,104,120
+DecorationHover=142,104,120
+
+; ── Window manager (titlebar gradient, active/inactive) ───────────────────
+
+[WM]
+activeBackground=18,12,16
+activeBlend=215,117,130
+activeForeground=217,201,206
+inactiveBackground=18,12,16
+inactiveBlend=78,58,68
+inactiveForeground=168,148,155
+
+; ── Disabled state ────────────────────────────────────────────────────────
+
+[ColorEffects:Disabled]
+Color=78,58,68
+ColorAmount=0
+ColorEffect=0
+ContrastAmount=0.65
+ContrastEffect=1
+IntensityAmount=-1
+IntensityEffect=2
+
+; ── Inactive window state ─────────────────────────────────────────────────
+
+[ColorEffects:Inactive]
+ChangeSelectionColor=false
+Color=78,58,68
+ColorAmount=0.025
+ColorEffect=2
+ContrastAmount=0.1
+ContrastEffect=2
+Enable=false
+IntensityAmount=0
+IntensityEffect=0

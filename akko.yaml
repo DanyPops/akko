@@ -1,0 +1,46 @@
+system: "base16"
+name: "Akko"
+author: "Daniel Popsuevich (https://github.com/DanyPops)"
+variant: "dark"
+
+# Source: ~/Pictures/akko_bllom.JPG
+# Pink tabebuia blossoms against steel sky — Akko, Israel
+# Shot on Fujifilm X100VI
+#
+# Hue anchors extracted from the photograph:
+#   Blossom  H≈352  magenta-pink  → keywords, accent
+#   Leaf     H≈155  sage green    → functions, success
+#   Sky      H≈207  steel blue    → types, links, info
+#   Amber    H≈22   orange-brown  → strings, constants
+#   Sienna   H≈12   red-orange    → numbers, booleans, errors
+#
+# Note on Base16 semantic divergence:
+#   Standard Base16 uses green (base0B) for strings and blue (base0D) for
+#   functions. Akko intentionally inverts this — leaf (green) is used for
+#   functions, amber (orange) for strings — following a triadic hue scheme.
+#   The Neovim Lush theme (lua/lush_theme/akko.lua) is the authoritative
+#   syntax mapping. Base16 templates for other apps use the slot positions
+#   below, which may differ slightly in semantic assignment.
+
+palette:
+  # ── Backgrounds (warm burgundy-blacks) ──────────────────────────────────
+  base00: "#201216"   # bg1   — editor background
+  base01: "#2c1b20"   # bg2   — lighter bg: status bars, popups, line num bg
+  base02: "#3a262c"   # bg3   — selection background
+  base03: "#9a6e7d"   # dim   — comments, invisibles, line highlighting
+
+  # ── Text (warm off-whites with a faint pink tint) ───────────────────────
+  base04: "#aa979d"   # txt3  — dark foreground: status bars, subtle text
+  base05: "#d9c8ce"   # txt1  — default foreground, caret, delimiters
+  base06: "#eddde2"   # txt0  — light foreground: emphasized text
+  base07: "#eddde2"   # txt0  — lightest (reserved, rarely used)
+
+  # ── Accent colors ────────────────────────────────────────────────────────
+  base08: "#d22c42"   # err      — red: errors, diff deleted, variables*
+  base09: "#d65f41"   # sienna   — orange: numbers, booleans, constants
+  base0A: "#d1a760"   # gold     — yellow: classes*, search background
+  base0B: "#81bba2"   # leaf     — green: strings*, diff inserted, success
+  base0C: "#afbec9"   # cloud    — cyan: support, regex, escape characters
+  base0D: "#7ca1c0"   # sky      — blue: functions*, headings, links
+  base0E: "#d67481"   # blossom  — magenta: keywords, storage, selectors
+  base0F: "#d07038"   # amber    — brown: deprecated, embedded language tags
