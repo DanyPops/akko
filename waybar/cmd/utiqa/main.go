@@ -23,6 +23,7 @@ import (
 	"akko/waybar/internal/bell"
 	"akko/waybar/internal/calendar"
 	"akko/waybar/internal/connectivity"
+	"akko/waybar/internal/kerberos"
 	"akko/waybar/internal/environment"
 	"akko/waybar/internal/power"
 	"akko/waybar/internal/vitals"
@@ -55,6 +56,8 @@ func main() {
 		environment.Run(ctx)
 	case "bell":
 		bell.Run(ctx, render)
+	case "kerberos":
+		kerberos.Run(ctx)
 	case "calendar":
 		overlay := slices.Contains(os.Args[2:], "--overlay")
 		initAuth := slices.Contains(os.Args[2:], "--init")
