@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"sync"
+	"time"
 
+	"akko/waybar/internal/bell"
 	"akko/waybar/internal/broker"
 	"akko/waybar/internal/connectivity"
 	"akko/waybar/internal/environment"
@@ -20,7 +22,6 @@ import (
 // Each wraps an operator's Run/GetState/Action into the Node contract.
 func buildNodes() []broker.Node {
 	return []broker.Node{
-		// Health: vitals operator with emit injection.
 		newSimpleNode("health", func(ctx context.Context, emit func(string)) {
 			vitals.Run(ctx, false, emit)
 		}),
@@ -30,6 +31,7 @@ func buildNodes() []broker.Node {
 		newKerberosNode(),
 		newMediaNode(),
 		newEnvironmentNode(),
+		newBellNode(),
 	}
 }
 
@@ -125,5 +127,46 @@ func (n *environmentNode) Action(cmd string) error {
 		return nil
 	default:
 		return broker.ErrNotSupported
+	}
+}
+
+// ── bellNode ──────────────────────────────────────────────────────────────────
+// The bell is not a Waybar module — it fires an Alacritty overlay at 5-minute
+// boundaries. The broker owns the minutely ticker; the external timer and
+// service units are no longer needed.
+
+type bellNode struct{}
+
+func newBellNode() *bellNode { return &bellNode{} }
+
+func (n *bellNode) Name() string              { return "bell" }
+func (n *bellNode) DBusPath() dbus.ObjectPath { return broker.OperatorPath("bell") }
+func (n *bellNode) DBusInterface() string     { return broker.OperatorInterface("bell") }
+func (n *bellNode) GetState() string          { return `{"text":""}` }
+func (n *bellNode) Action(_ string) error     { return broker.ErrNotSupported }
+
+func (n *bellNode) Run(ctx context.Context, _ func(string)) {
+	// Align to the next whole minute, then tick every 60s.
+	now := time.Now()
+	waitUntilNextMinute := time.Duration(60-now.Second())*time.Second - time.Duration(now.Nanosecond())
+	select {
+	case <-ctx.Done():
+		return
+	case <-time.After(waitUntilNextMinute):
+	}
+
+	tick := time.NewTicker(time.Minute)
+	defer tick.Stop()
+
+	// Fire immediately on the aligned minute in case it's a 5-min boundary.
+	bell.Run(ctx, false)
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+			bell.Run(ctx, false)
+		}
 	}
 }
