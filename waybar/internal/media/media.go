@@ -7,6 +7,7 @@ package media
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -24,6 +25,24 @@ const (
 	StatusPlaying
 )
 
+// Cmd is a media control action dispatched to playerctl.
+type Cmd string
+
+const (
+	CmdPlayPause Cmd = "play-pause"
+	CmdNext      Cmd = "next"
+	CmdPrevious  Cmd = "previous"
+	CmdStop      Cmd = "stop"
+
+	iconPlaying = "" // nf-fa-play
+	iconPaused  = "" // nf-fa-pause
+	maxPillRune = 45
+
+	// CSS classes — exported so Waybar config authors can reference them.
+	ClassPlaying = "playing"
+	ClassPaused  = "paused"
+)
+
 // Track holds one poll's worth of player state.
 type Track struct {
 	Artist string
@@ -31,12 +50,6 @@ type Track struct {
 	Status PlayStatus
 	Player string // playerctl --player identity
 }
-
-const (
-	iconPlaying = "" // nf-fa-play
-	iconPaused  = "" // nf-fa-pause
-	maxPillRune = 45
-)
 
 type waybarOut struct {
 	Text    string `json:"text"`
@@ -134,9 +147,9 @@ func FormatPill(tr Track) string {
 func CSSClass(tr Track) string {
 	switch tr.Status {
 	case StatusPlaying:
-		return "playing"
+		return ClassPlaying
 	case StatusPaused:
-		return "paused"
+		return ClassPaused
 	default:
 		return ""
 	}
@@ -168,22 +181,25 @@ func buildTooltip(tr Track) string {
 	return strings.Join(lines, "\n")
 }
 
+// ErrUnknownAction is returned by Action for unrecognised commands.
+var ErrUnknownAction = errors.New("media: unknown action")
+
 // Action dispatches a playerctl command. Called by the broker Node.
 func Action(cmd string) error {
-	var args []string
-	switch cmd {
-	case "play-pause":
-		args = []string{"play-pause"}
-	case "next":
-		args = []string{"next"}
-	case "prev", "previous":
-		args = []string{"previous"}
-	case "stop":
-		args = []string{"stop"}
+	var arg Cmd
+	switch Cmd(cmd) {
+	case CmdPlayPause:
+		arg = CmdPlayPause
+	case CmdNext:
+		arg = CmdNext
+	case CmdPrevious, "prev":
+		arg = CmdPrevious
+	case CmdStop:
+		arg = CmdStop
 	default:
-		return fmt.Errorf("media: unknown action %q", cmd)
+		return fmt.Errorf("%w: %q", ErrUnknownAction, cmd)
 	}
-	return exec.Command("playerctl", args...).Run()
+	return exec.Command("playerctl", string(arg)).Run()
 }
 
 func playerctlOut(args ...string) string {

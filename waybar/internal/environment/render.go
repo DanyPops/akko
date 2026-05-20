@@ -13,13 +13,19 @@ const (
 	nightIcon = "\U000F0594" // nf-md-weather_night
 	dayIcon   = "\U000F059C" // nf-md-weather_sunny
 
-	// nightStart / nightEnd define the auto-schedule window (18:00–07:00).
+	// nightStart / nightEnd define the auto-schedule window (18:00•07:00).
 	nightStart = 18
 	nightEnd   = 7
 
 	// defaultNightTemp is used when hyprsunset is running without a -t flag.
 	defaultNightTemp uint32 = 3500
 	warmThreshold    uint32 = 5500
+
+	// CSS class constants — single source of truth for Waybar class strings.
+	classOverridden = "overridden"
+	classWarm       = "warm"
+	classNeutral    = "neutral"
+	classOff        = "off"
 )
 
 // State holds the environment domain snapshot for one poll cycle.
@@ -53,22 +59,25 @@ func classify(s State) (class, text string) {
 	}
 	switch {
 	case s.Overridden:
-		return "overridden", fmt.Sprintf("%s ⏸ %dK", icon, s.TempK)
+		return classOverridden, fmt.Sprintf("%s ⏸ %dK", icon, s.TempK)
 	case s.Active && s.TempK < warmThreshold:
-		return "warm", fmt.Sprintf("%s %dK", icon, s.TempK)
+		return classWarm, fmt.Sprintf("%s %dK", icon, s.TempK)
 	case s.Active:
-		return "neutral", fmt.Sprintf("%s %dK", icon, s.TempK)
+		return classNeutral, fmt.Sprintf("%s %dK", icon, s.TempK)
 	default:
-		return "off", icon + " off"
+		return classOff, icon + " off"
 	}
 }
 
 func buildTooltip(s State) string {
-	status := "off"
-	if s.Overridden {
+	var status string
+	switch {
+	case s.Overridden:
 		status = "manually overridden"
-	} else if s.Active {
+	case s.Active:
 		status = "active"
+	default:
+		status = classOff
 	}
 	sched := "outside night window"
 	if s.InSchedule {

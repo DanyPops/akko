@@ -61,7 +61,7 @@ func poll(fired map[string]bool, log *slog.Logger) waybarOutput {
 		return waybarOutput{
 			Text:    icon + " expired",
 			Tooltip: "No valid Kerberos ticket — click to kinit",
-			Class:   "expired",
+			Class:   classExpired,
 		}
 	}
 
@@ -69,13 +69,13 @@ func poll(fired map[string]bool, log *slog.Logger) waybarOutput {
 	output, err := klistOutput()
 	if err != nil {
 		log.Warn("kerberos: klist failed", "err", err)
-		return waybarOutput{Text: icon + " ?", Class: "expired"}
+		return waybarOutput{Text: icon + " ?", Class: classExpired}
 	}
 
 	expiry, err := ParseExpiry(output)
 	if err != nil {
 		log.Warn("kerberos: parse failed", "err", err)
-		return waybarOutput{Text: icon + " ?", Class: "expired"}
+		return waybarOutput{Text: icon + " ?", Class: classExpired}
 	}
 
 	class := CSSClass(expiry, valid, now)
@@ -86,7 +86,7 @@ func poll(fired map[string]bool, log *slog.Logger) waybarOutput {
 	if msg, ok := ShouldNotify(expiry, now, fired); ok {
 		fired[msg] = true
 		urgency := "normal"
-		if strings.Contains(msg, "10m") || strings.Contains(msg, "expired") {
+		if msg == notifyAt10m || msg == notifyExpired {
 			urgency = "critical"
 		}
 		notify("󰌋 Kerberos", msg, urgency)

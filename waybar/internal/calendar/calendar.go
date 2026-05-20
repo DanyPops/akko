@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"slices"
 	"time"
 )
@@ -106,8 +107,12 @@ const notifyMaxEntries = 30
 const notifySoonThreshold = 5 * time.Minute
 
 func notifyCachePath() string {
-	home, _ := os.UserHomeDir()
-	return home + "/.cache/utiqa/" + notifyCacheFile
+	base, err := os.UserCacheDir()
+	if err != nil {
+		home, _ := os.UserHomeDir()
+		base = filepath.Join(home, ".cache")
+	}
+	return filepath.Join(base, "utiqa", notifyCacheFile)
 }
 
 func fireNotifications(events []Event) {

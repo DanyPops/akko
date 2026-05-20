@@ -27,9 +27,14 @@ const (
 	overrideFile = "env-override"
 )
 
+// cacheDir returns $XDG_CACHE_HOME/utiqa (defaults to ~/.cache/utiqa).
 func cacheDir() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".cache", "akko-bar")
+	base, err := os.UserCacheDir()
+	if err != nil {
+		home, _ := os.UserHomeDir()
+		base = filepath.Join(home, ".cache")
+	}
+	return filepath.Join(base, "utiqa")
 }
 
 func overridePath() string { return filepath.Join(cacheDir(), overrideFile) }

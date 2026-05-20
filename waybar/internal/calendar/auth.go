@@ -22,10 +22,14 @@ const (
 	callbackPath    = "/oauth/callback"
 )
 
-// configDir returns ~/.config/utiqa.
+// configDir returns $XDG_CONFIG_HOME/utiqa (defaults to ~/.config/utiqa).
 func configDir() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".config", "utiqa")
+	base, err := os.UserConfigDir()
+	if err != nil {
+		home, _ := os.UserHomeDir()
+		base = filepath.Join(home, ".config")
+	}
+	return filepath.Join(base, "utiqa")
 }
 
 // credentialsPath returns the path to credentials.json downloaded from

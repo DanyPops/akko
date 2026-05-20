@@ -19,6 +19,10 @@ const (
 	// untilOffset: show absolute time (not countdown) when > 60 min away.
 	// nextmeeting UNTIL_OFFSET = 60.
 	untilOffset = 60 * time.Minute
+
+	// CSS class constants.
+	ClassSoon    = "soon"
+	ClassCurrent = "current"
 )
 
 // Event is a single calendar occurrence. Mirrors nextmeeting's Meeting dataclass.
@@ -55,11 +59,11 @@ func (e Event) MinutesUntil() int {
 // Mirrors nextmeeting: "current" (ongoing), "soon" (<= 5 min), "" (default).
 func (e Event) CSSClass() string {
 	if e.IsOngoing() {
-		return "current"
+		return ClassCurrent
 	}
 	until := time.Until(e.Start)
 	if until >= 0 && until <= soonThreshold {
-		return "soon"
+		return ClassSoon
 	}
 	return ""
 }

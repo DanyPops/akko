@@ -12,10 +12,14 @@ const (
 	// soonThreshold: blossom pulse below this.
 	soonThreshold = 30 * time.Minute
 
-	// notifyAt30m / notifyAt10m are the dedup keys used in the fired map.
-	notifyAt30m = "kinit expires in 30m"
-	notifyAt10m = "kinit expires in 10m"
-	notifyExpired = "kinit ticket expired"
+	// Notify dedup keys — also used as notification message bodies.
+	notifyAt30m   = "kinit expires in 30m"
+	notifyAt10m   = "kinit expires in 10m"
+	notifyExpired  = "kinit ticket expired"
+
+	// CSS classes — constants prevent typos across kerberos.go and tests.
+	classExpired = "expired"
+	classSoon    = "soon"
 )
 
 // CSSClass returns the Waybar CSS class for the current ticket state.
@@ -24,10 +28,10 @@ const (
 //   - ""        — healthy, > 30 min remaining
 func CSSClass(expiry time.Time, valid bool, now time.Time) string {
 	if !valid || expiry.IsZero() || !now.Before(expiry) {
-		return "expired"
+		return classExpired
 	}
 	if expiry.Sub(now) <= soonThreshold {
-		return "soon"
+		return classSoon
 	}
 	return ""
 }

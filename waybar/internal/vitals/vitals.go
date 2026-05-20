@@ -26,6 +26,14 @@ import (
 	"akko/waybar/internal/state"
 )
 
+// Poll intervals for each metric group.
+const (
+	pollCPU  = 2 * time.Second
+	pollMem  = 5 * time.Second
+	pollTemp = 5 * time.Second
+	pollSlow = 30 * time.Second
+)
+
 // Run is the entry point for `utiqa vitals`. Blocks until ctx is done.
 // emitFn receives Waybar JSON on every health state change.
 // Pass nil for standalone mode (writes to stdout).
@@ -95,21 +103,18 @@ func Run(ctx context.Context, dryRun bool, emitFn ...func(string)) {
 	}
 
 	// CPU/iowait/load: 2s
-	cpuBridge := event.NewHealthMonitor("cpu-sampler", 2*time.Second,
+	cpuBridge := event.NewHealthMonitor("cpu-sampler", pollCPU,
 		fetchFn(health.CPUUsage, health.IOWait, health.LoadAverage), eventBus, log)
 
-	// RAM/swap: 5s
-	memBridge := event.NewHealthMonitor("mem-sampler", 5*time.Second,
+	memBridge := event.NewHealthMonitor("mem-sampler", pollMem,
 		fetchFn(health.MemoryUsage, health.SwapUsage), eventBus, log)
 
-	// Temps + GPU: 5s
-	tempBridge := event.NewHealthMonitor("temp-sampler", 5*time.Second,
+	tempBridge := event.NewHealthMonitor("temp-sampler", pollTemp,
 		fetchFn(health.CPUTemp, health.GPUTemp, health.NVMeTemp,
 			health.GPUUsage, health.VRAMUsage, health.GPUPowerDraw,
 			health.Fan1Speed, health.Fan2Speed, health.LaptopMode), eventBus, log)
 
-	// Disk + battery: 30s
-	slowBridge := event.NewHealthMonitor("slow-sampler", 30*time.Second,
+	slowBridge := event.NewHealthMonitor("slow-sampler", pollSlow,
 		fetchFn(health.DiskUsage, health.BatteryHealth, health.BatteryCycles), eventBus, log)
 
 	for _, b := range []*event.HealthMonitor{cpuBridge, memBridge, tempBridge, slowBridge} {

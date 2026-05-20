@@ -2,7 +2,7 @@ package broker
 
 import (
 	"context"
-	"fmt"
+	"errors"
 
 	dbus "github.com/godbus/dbus/v5"
 )
@@ -37,4 +37,4 @@ type Node interface {
 }
 
 // ErrNotSupported is returned by Node.Action() for read-only operators.
-var ErrNotSupported = fmt.Errorf("action not supported by this operator")
+var ErrNotSupported = errors.New("action not supported by this operator")

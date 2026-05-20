@@ -79,11 +79,14 @@ func renderEventRow(e Event, now time.Time) string {
 		strings.Repeat("█", endCol-startCol) +
 		strings.Repeat("░", timelineCols-endCol)
 
-	color := ansiSky
-	if e.IsAllDay() {
+	var color string
+	switch {
+	case e.IsAllDay():
 		color = ansiGold
-	} else if e.CSSClass() == "soon" || e.CSSClass() == "current" {
+	case e.CSSClass() == ClassSoon, e.CSSClass() == ClassCurrent:
 		color = ansiBlossom
+	default:
+		color = ansiSky
 	}
 
 	dur := e.End.Sub(e.Start)

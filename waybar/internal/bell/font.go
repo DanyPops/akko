@@ -41,8 +41,12 @@ var fontPaths = []string{
 
 // AlacrittyConfigPath returns the path to the bell-specific Alacritty config.
 func AlacrittyConfigPath() string {
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".config", "alacritty", "bell.toml")
+	base, err := os.UserConfigDir()
+	if err != nil {
+		home, _ := os.UserHomeDir()
+		base = filepath.Join(home, ".config")
+	}
+	return filepath.Join(base, "alacritty", "bell.toml")
 }
 
 // loadFace opens the first available Iosevka TTF and returns a

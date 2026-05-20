@@ -58,11 +58,14 @@ func TestPowerCycleProfile(t *testing.T) {
 	// Given the cycle order power-saver → balanced → performance → power-saver
 	// When NextProfile is called from each state
 	// Then it returns the next profile in sequence
-	cases := []struct{ current, want string }{
-		{"power-saver", "balanced"},
-		{"balanced", "performance"},
-		{"performance", "power-saver"},
-		{"unknown", "balanced"},
+	cases := []struct {
+		current power.Profile
+		want    power.Profile
+	}{
+		{power.ProfilePowerSaver, power.ProfileBalanced},
+		{power.ProfileBalanced, power.ProfilePerformance},
+		{power.ProfilePerformance, power.ProfilePowerSaver},
+		{"unknown", power.ProfileBalanced},
 	}
 	for _, c := range cases {
 		got := power.NextProfile(c.current)

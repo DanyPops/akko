@@ -38,7 +38,7 @@ func Run(ctx context.Context, emit func(string)) {
 	}
 	defer sys.Close()
 
-	state := State{Profile: "balanced"}
+	state := State{Profile: ProfileBalanced}
 
 	// Seed initial values.
 	state.Profile = readProfile(sys)
@@ -86,7 +86,7 @@ func handleSignal(sig *dbus.Signal, s *State, log *slog.Logger) {
 		props, _ := sig.Body[1].(map[string]dbus.Variant)
 		if v, ok := props["ActiveProfile"]; ok {
 			if p, ok := v.Value().(string); ok {
-				s.Profile = p
+				s.Profile = Profile(p)
 				log.Info("power: profile changed", "profile", p)
 			}
 		}
@@ -129,16 +129,16 @@ func subscribeSignals(conn *dbus.Conn) {
 	)
 }
 
-func readProfile(conn *dbus.Conn) string {
+func readProfile(conn *dbus.Conn) Profile {
 	obj := conn.Object(ppDest, dbus.ObjectPath(ppPath))
 	v, err := obj.GetProperty(ppIface + ".ActiveProfile")
 	if err != nil {
-		return "balanced"
+		return ProfileBalanced
 	}
 	if s, ok := v.Value().(string); ok {
-		return s
+		return Profile(s)
 	}
-	return "balanced"
+	return ProfileBalanced
 }
 
 func readBattery(conn *dbus.Conn) (pct int, onBattery, charging bool) {
