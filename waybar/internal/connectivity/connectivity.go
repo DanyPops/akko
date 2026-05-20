@@ -6,7 +6,6 @@ package connectivity
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log/slog"
 	"os"
 	"time"
@@ -25,7 +24,7 @@ const (
 )
 
 // Run starts the connectivity operator daemon. Blocks until ctx is cancelled.
-func Run(ctx context.Context) {
+func Run(ctx context.Context, emit func(string)) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 
 	sys, err := dbus.ConnectSystemBus()
@@ -36,9 +35,14 @@ func Run(ctx context.Context) {
 	}
 	defer sys.Close()
 
+	writeOut := func(out waybarOut) {
+		data, _ := json.Marshal(out)
+		emit(string(data))
+	}
+
 	state := State{}
 	refreshState(sys, &state, log)
-	emit(BuildOutput(state))
+	writeOut(BuildOutput(state))
 
 	log.Info("connectivity: online", "kind", state.Kind, "ssid", state.SSID)
 
@@ -63,7 +67,7 @@ func Run(ctx context.Context) {
 			}
 		case <-debounce.C:
 			refreshState(sys, &state, log)
-			emit(BuildOutput(state))
+			writeOut(BuildOutput(state))
 		}
 	}
 }
@@ -201,7 +205,4 @@ func refreshState(conn *dbus.Conn, s *State, log *slog.Logger) {
 		"signal", s.SignalPct, "metered", s.Metered, "dock", s.DockName)
 }
 
-func emit(out waybarOut) {
-	data, _ := json.Marshal(out)
-	fmt.Printf("%s\n", data)
-}
+

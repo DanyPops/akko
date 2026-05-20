@@ -21,17 +21,23 @@ type waybarOut struct {
 }
 
 // Emitter subscribes to AndonChanged and StateChanged events, then writes
-// JSON lines to stdout for Waybar to consume.
+// JSON via the injected emit function (stdout in standalone, D-Bus signal in broker).
 type Emitter struct {
 	bus    *event.Bus
 	levels map[health.MetricID]health.AlertLevel
+	emitFn func(string)
 }
 
 // NewEmitter creates an Emitter. Call Start() to wire subscriptions.
-func NewEmitter(bus *event.Bus) *Emitter {
+// emitFn is called with Waybar JSON on every system health change.
+func NewEmitter(bus *event.Bus, emitFn func(string)) *Emitter {
+	if emitFn == nil {
+		emitFn = func(j string) { fmt.Fprintf(os.Stdout, "%s\n", j) }
+	}
 	return &Emitter{
 		bus:    bus,
 		levels: make(map[health.MetricID]health.AlertLevel),
+		emitFn: emitFn,
 	}
 }
 
@@ -61,7 +67,7 @@ func (e *Emitter) emit(andon health.AlertLevel) {
 	}
 
 	data, _ := json.Marshal(out)
-	fmt.Fprintf(os.Stdout, "%s\n", data)
+	e.emitFn(string(data))
 }
 
 // buildText produces the compact bar pill text.

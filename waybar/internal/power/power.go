@@ -6,7 +6,6 @@ package power
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log/slog"
 	"os"
 	"time"
@@ -28,7 +27,7 @@ const (
 )
 
 // Run starts the power operator daemon. Blocks until ctx is cancelled.
-func Run(ctx context.Context) {
+func Run(ctx context.Context, emit func(string)) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 
 	sys, err := dbus.ConnectSystemBus()
@@ -46,7 +45,12 @@ func Run(ctx context.Context) {
 	state.BatteryPct, state.OnBattery, state.Charging = readBattery(sys)
 	state.KbdLight = readKbdLight(sys)
 
-	emit(BuildOutput(state))
+	writeOut := func(out waybarOut) {
+		data, _ := json.Marshal(out)
+		emit(string(data))
+	}
+
+	writeOut(BuildOutput(state))
 	log.Info("power: online", "profile", state.Profile, "battery", state.BatteryPct)
 
 	// Subscribe to signals.
@@ -70,7 +74,7 @@ func Run(ctx context.Context) {
 			// Coalesce bursts into one render.
 			debounce.Reset(80 * time.Millisecond)
 		case <-debounce.C:
-			emit(BuildOutput(state))
+			writeOut(BuildOutput(state))
 		}
 	}
 }
@@ -162,7 +166,4 @@ func readKbdLight(conn *dbus.Conn) int {
 	return 0
 }
 
-func emit(out waybarOut) {
-	data, _ := json.Marshal(out)
-	fmt.Printf("%s\n", data)
-}
+

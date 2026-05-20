@@ -14,7 +14,7 @@ import (
 // Run is the entry point for `utiqa kerberos`.
 // Emits Waybar JSON on stdout every 60s.
 // Emits nothing (empty line) when no Kerberos realm is configured.
-func Run(ctx context.Context) {
+func Run(ctx context.Context, emit func(string)) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 
 	if !realmConfigured() {
@@ -23,13 +23,13 @@ func Run(ctx context.Context) {
 	}
 
 	fired := make(map[string]bool)
-	emit := func() {
+	poll_ := func() {
 		out := poll(fired, log)
 		data, _ := json.Marshal(out)
-		fmt.Printf("%s\n", data)
+		emit(string(data))
 	}
 
-	emit()
+	poll_()
 	tick := time.NewTicker(60 * time.Second)
 	defer tick.Stop()
 	for {
@@ -37,7 +37,7 @@ func Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
-			emit()
+			poll_()
 		}
 	}
 }

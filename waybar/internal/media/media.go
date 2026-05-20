@@ -45,17 +45,17 @@ type waybarOut struct {
 }
 
 // Run is the entry point for `utiqa media`.
-func Run(ctx context.Context) {
+func Run(ctx context.Context, emit func(string)) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 
-	emit := func() {
+	poll := func() {
 		tr := fetch(log)
 		out := BuildOutput(tr)
 		data, _ := json.Marshal(out)
-		fmt.Printf("%s\n", data)
+		emit(string(data))
 	}
 
-	emit()
+	poll()
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
 	for {
@@ -63,7 +63,7 @@ func Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
-			emit()
+			poll()
 		}
 	}
 }
@@ -166,6 +166,24 @@ func buildTooltip(tr Track) string {
 	lines = append(lines, "")
 	lines = append(lines, "click · play-pause    right · next    middle · prev")
 	return strings.Join(lines, "\n")
+}
+
+// Action dispatches a playerctl command. Called by the broker Node.
+func Action(cmd string) error {
+	var args []string
+	switch cmd {
+	case "play-pause":
+		args = []string{"play-pause"}
+	case "next":
+		args = []string{"next"}
+	case "prev", "previous":
+		args = []string{"previous"}
+	case "stop":
+		args = []string{"stop"}
+	default:
+		return fmt.Errorf("media: unknown action %q", cmd)
+	}
+	return exec.Command("playerctl", args...).Run()
 }
 
 func playerctlOut(args ...string) string {

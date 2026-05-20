@@ -27,7 +27,9 @@ import (
 )
 
 // Run is the entry point for `utiqa vitals`. Blocks until ctx is done.
-func Run(ctx context.Context, dryRun bool) {
+// emitFn receives Waybar JSON on every health state change.
+// Pass nil for standalone mode (writes to stdout).
+func Run(ctx context.Context, dryRun bool, emitFn ...func(string)) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
 		Level: slog.LevelInfo,
 	}))
@@ -67,7 +69,11 @@ func Run(ctx context.Context, dryRun bool) {
 	mgr.Start(ctx)
 
 	// Waybar emitter.
-	em := NewEmitter(eventBus)
+	var emit func(string)
+	if len(emitFn) > 0 && emitFn[0] != nil {
+		emit = emitFn[0]
+	}
+	em := NewEmitter(eventBus, emit)
 	em.Start()
 
 	// ThinkDot LED.

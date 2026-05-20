@@ -8,7 +8,6 @@ package weather
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -37,7 +36,7 @@ func isMetered() bool {
 }
 
 // Run is the entry point for `utiqa weather`. Blocks until ctx is cancelled.
-func Run(ctx context.Context) {
+func Run(ctx context.Context, emit func(string)) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
 		Level: slog.LevelInfo,
 	}))
@@ -56,21 +55,26 @@ func Run(ctx context.Context) {
 		}
 	}()
 
+	writeOut := func(out waybarOut) {
+		data, _ := json.Marshal(out)
+		emit(string(data))
+	}
+
 	var cached *Reading
 	refresh := func() {
 		r, err := Fetch(ctx)
 		if err != nil {
 			log.Warn("weather: fetch failed", "err", err)
 			if cached != nil {
-				emit(staleOutput(*cached))
+				writeOut(staleOutput(*cached))
 			} else {
-				emitUnavailable()
+				writeOut(waybarOut{Text: "? weather", Class: "unavailable"})
 			}
 			return
 		}
 		log.Info("weather: fetched", "city", r.City, "temp_c", r.TempC, "code", r.WeatherCode)
 		cached = &r
-		emit(buildOutput(r))
+		writeOut(buildOutput(r))
 	}
 
 	refresh()
@@ -86,7 +90,7 @@ func Run(ctx context.Context) {
 			if isMetered() {
 				log.Info("weather: metered connection — skipping fetch")
 				if cached != nil {
-					emit(staleOutput(*cached))
+					writeOut(staleOutput(*cached))
 				}
 			} else {
 				refresh()
@@ -106,14 +110,7 @@ type waybarOut struct {
 	Percentage int    `json:"percentage"`
 }
 
-func emit(out waybarOut) {
-	data, _ := json.Marshal(out)
-	fmt.Printf("%s\n", data)
-}
 
-func emitUnavailable() {
-	emit(waybarOut{Text: "? weather", Class: "unavailable"})
-}
 
 func staleOutput(r Reading) waybarOut {
 	out := buildOutput(r)

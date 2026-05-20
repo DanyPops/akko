@@ -35,18 +35,18 @@ func cacheDir() string {
 func overridePath() string { return filepath.Join(cacheDir(), overrideFile) }
 
 // Run is the entry point for `utiqa environment`.
-// Emits Waybar JSON on stdout every 60s.
-func Run(ctx context.Context) {
+// Emits Waybar JSON via emit on every poll cycle.
+func Run(ctx context.Context, emit func(string)) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	os.MkdirAll(cacheDir(), 0o700) //nolint:errcheck
 
-	emit := func() {
+	poll_ := func() {
 		s := poll(log)
 		data, _ := json.Marshal(BuildOutput(s))
-		fmt.Printf("%s\n", data)
+		emit(string(data))
 	}
 
-	emit()
+	poll_()
 	tick := time.NewTicker(60 * time.Second)
 	defer tick.Stop()
 	for {
@@ -54,14 +54,14 @@ func Run(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-tick.C:
-			emit()
+			poll_()
 		}
 	}
 }
 
-// Toggle is called by `utiqa environment --toggle` (bound to Waybar on-click).
-// Flips the override file and immediately reconciles hyprsunset.
-func Toggle(ctx context.Context) {
+// Toggle flips the override file and immediately reconciles hyprsunset.
+// Called by `utiqa environment --toggle` and by the broker Action("toggle").
+func Toggle(_ context.Context) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 	os.MkdirAll(cacheDir(), 0o700) //nolint:errcheck
 	if overrideActive() {
@@ -72,6 +72,11 @@ func Toggle(ctx context.Context) {
 		log.Info("environment: override set")
 	}
 	reconcile(poll(log), log)
+}
+
+// ResetOverride removes the override file, returning to the auto-schedule.
+func ResetOverride() {
+	os.Remove(overridePath()) //nolint:errcheck
 }
 
 // poll reads hyprsunset process state + schedule + override.
