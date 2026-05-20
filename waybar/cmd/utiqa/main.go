@@ -24,6 +24,7 @@ import (
 	"akko/waybar/internal/calendar"
 	"akko/waybar/internal/connectivity"
 	"akko/waybar/internal/kerberos"
+	"akko/waybar/internal/media"
 	"akko/waybar/internal/environment"
 	"akko/waybar/internal/power"
 	"akko/waybar/internal/vitals"
@@ -53,7 +54,13 @@ func main() {
 	case "connectivity":
 		connectivity.Run(ctx)
 	case "environment":
-		environment.Run(ctx)
+		if slices.Contains(os.Args[2:], "--toggle") {
+			environment.Toggle(ctx)
+		} else {
+			environment.Run(ctx)
+		}
+	case "media":
+		media.Run(ctx)
 	case "bell":
 		bell.Run(ctx, render)
 	case "kerberos":

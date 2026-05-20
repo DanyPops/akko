@@ -1,7 +1,11 @@
 // Package environment is the Environment Status Bar Operator.
-// Observes KDE NightLight state via the KWin session D-Bus.
-// Signal-driven: reacts to PropertiesChanged, emits JSON to stdout.
-// Click toggles night light via D-Bus Set.
+//
+// v2: Manages hyprsunset (Hyprland colour temperature daemon) instead of
+// the KWin NightLight D-Bus service. Poll-based (60s). Time-aware schedule.
+//
+// Auto-schedule: 18:00–07:00 → start hyprsunset at nightTemp.
+// User override: on-click (Waybar config) runs `utiqa environment --toggle`,
+// which creates/removes ~/.cache/akko-bar/env-override to flip the behaviour.
 package environment
 
 import (
@@ -10,104 +14,129 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
-
-	dbus "github.com/godbus/dbus/v5"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
 )
 
 const (
-	nlDest  = "org.kde.KWin.NightLight"
-	nlPath  = "/org/kde/KWin/NightLight"
-	nlIface = "org.kde.KWin.NightLight"
+	nightTemp uint32 = 3500
+	dayTemp   uint32 = 6500
+
+	overrideFile = "env-override"
 )
 
-// Run starts the environment operator daemon. Blocks until ctx is cancelled.
+func cacheDir() string {
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".cache", "akko-bar")
+}
+
+func overridePath() string { return filepath.Join(cacheDir(), overrideFile) }
+
+// Run is the entry point for `utiqa environment`.
+// Emits Waybar JSON on stdout every 60s.
 func Run(ctx context.Context) {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	os.MkdirAll(cacheDir(), 0o700) //nolint:errcheck
 
-	sess, err := dbus.ConnectSessionBus()
-	if err != nil {
-		log.Error("environment: session bus unavailable", "err", err)
-		<-ctx.Done()
-		return
+	emit := func() {
+		s := poll(log)
+		data, _ := json.Marshal(BuildOutput(s))
+		fmt.Printf("%s\n", data)
 	}
-	defer sess.Close()
 
-	state := readState(sess, log)
-	emit(BuildOutput(state))
-	log.Info("environment: online", "enabled", state.Enabled, "temp_k", state.TempK)
-
-	sess.AddMatchSignal(
-		dbus.WithMatchInterface("org.freedesktop.DBus.Properties"),
-		dbus.WithMatchObjectPath(dbus.ObjectPath(nlPath)),
-	)
-	sigCh := make(chan *dbus.Signal, 8)
-	sess.Signal(sigCh)
-
+	emit()
+	tick := time.NewTicker(60 * time.Second)
+	defer tick.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
-		case sig := <-sigCh:
-			if sig == nil {
-				continue
-			}
-			if sig.Path != nlPath {
-				continue
-			}
-			props, _ := sig.Body[1].(map[string]dbus.Variant)
-			changed := false
-			if v, ok := props["enabled"]; ok {
-				if b, ok := v.Value().(bool); ok {
-					state.Enabled = b
-					changed = true
-				}
-			}
-			if v, ok := props["currentTemperature"]; ok {
-				if t, ok := v.Value().(uint32); ok {
-					state.TempK = t
-					changed = true
-				}
-			}
-			if v, ok := props["inhibited"]; ok {
-				if b, ok := v.Value().(bool); ok {
-					state.Inhibited = b
-					changed = true
-				}
-			}
-			if changed {
-				log.Info("environment: state changed",
-					"enabled", state.Enabled, "temp_k", state.TempK, "inhibited", state.Inhibited)
-				emit(BuildOutput(state))
-			}
+		case <-tick.C:
+			emit()
 		}
 	}
 }
 
-func readState(conn *dbus.Conn, log *slog.Logger) State {
-	obj := conn.Object(nlDest, dbus.ObjectPath(nlPath))
-	props, err := obj.GetProperty("org.kde.KWin.NightLight.enabled")
-	s := State{TempK: 6500}
+// Toggle is called by `utiqa environment --toggle` (bound to Waybar on-click).
+// Flips the override file and immediately reconciles hyprsunset.
+func Toggle(ctx context.Context) {
+	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	os.MkdirAll(cacheDir(), 0o700) //nolint:errcheck
+	if overrideActive() {
+		os.Remove(overridePath()) //nolint:errcheck
+		log.Info("environment: override cleared")
+	} else {
+		os.WriteFile(overridePath(), []byte("1"), 0o600) //nolint:errcheck
+		log.Info("environment: override set")
+	}
+	reconcile(poll(log), log)
+}
+
+// poll reads hyprsunset process state + schedule + override.
+func poll(log *slog.Logger) State {
+	now := time.Now()
+	inSched := IsNightWindow(now)
+	overridden := overrideActive()
+
+	active, tempK, args := hyprsunsetState()
+	if args != "" {
+		tempK = ParseTempFromArgs(args)
+	}
+
+	want := inSched != overridden // XOR: schedule flips on override
+	reconcile(State{Active: active, TempK: tempK, Overridden: overridden, InSchedule: inSched}, log)
+
+	active2, tempK2, args2 := hyprsunsetState()
+	if args2 != "" {
+		tempK2 = ParseTempFromArgs(args2)
+	}
+	if !active2 {
+		tempK2 = dayTemp
+	}
+
+	_ = want
+	return State{
+		Active:     active2,
+		TempK:      tempK2,
+		Overridden: overridden,
+		InSchedule: inSched,
+	}
+}
+
+// reconcile starts or stops hyprsunset to match desired state.
+func reconcile(s State, log *slog.Logger) {
+	want := s.InSchedule != s.Overridden
+	if want && !s.Active {
+		log.Info("environment: starting hyprsunset", "temp", nightTemp)
+		exec.Command("hyprsunset", "-t", fmt.Sprintf("%d", nightTemp)).Start() //nolint:errcheck
+	} else if !want && s.Active {
+		log.Info("environment: stopping hyprsunset")
+		exec.Command("pkill", "-x", "hyprsunset").Run() //nolint:errcheck
+	}
+}
+
+// hyprsunsetState returns running status, default temp, and process cmdline.
+func hyprsunsetState() (active bool, tempK uint32, args string) {
+	out, err := exec.Command("pgrep", "-ax", "hyprsunset").Output()
 	if err != nil {
-		log.Warn("environment: NightLight not available", "err", err)
-		return s
+		return false, dayTemp, ""
 	}
-	if b, ok := props.Value().(bool); ok {
-		s.Enabled = b
+	line := strings.TrimSpace(string(out))
+	if line == "" {
+		return false, dayTemp, ""
 	}
-	if v, err := obj.GetProperty("org.kde.KWin.NightLight.currentTemperature"); err == nil {
-		if t, ok := v.Value().(uint32); ok {
-			s.TempK = t
-		}
+	// pgrep -ax output: "<pid> hyprsunset -t 3500"
+	parts := strings.SplitN(line, " ", 2)
+	if len(parts) == 2 {
+		return true, nightTemp, parts[1]
 	}
-	if v, err := obj.GetProperty("org.kde.KWin.NightLight.inhibited"); err == nil {
-		if b, ok := v.Value().(bool); ok {
-			s.Inhibited = b
-		}
-	}
-	return s
+	return true, nightTemp, ""
 }
 
-func emit(out waybarOut) {
-	data, _ := json.Marshal(out)
-	fmt.Printf("%s\n", data)
+// overrideActive returns true if the user override file exists.
+func overrideActive() bool {
+	_, err := os.Stat(overridePath())
+	return err == nil
 }
